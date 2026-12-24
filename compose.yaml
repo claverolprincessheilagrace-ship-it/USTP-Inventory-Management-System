@@ -1,0 +1,18 @@
+name: ustp-inventory
+services:
+  app:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:3389:3389"
+    volumes:
+      - records:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3389/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+volumes:
+  records:
+
+

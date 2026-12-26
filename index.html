@@ -150,8 +150,8 @@ const date=x=>new Date(x).toLocaleString('en-PH')
 const late=r=>r.due&&r.due<d.today&&['Released','Return requested'].includes(r.status)
 const low=i=>i.kind==='Supply'&&i.qty<=i.min
 const search='<input type=search placeholder="Search by name, ID or status" oninput="filterRows(this)">'
-function filterRows(el){el.closest('section').querySelectorAll('.row').forEach(x=>x.style.display=x.innerText.toLowerCase().includes(el.value.toLowerCase())?'':'none')}
-function itemRow(i){return row((i.sample?'[Sample] ':'')+i.name,i.category+' · '+i.location+' · '+i.code,photo(i.photo)+'<span class="tag '+(low(i)||i.status==='Damaged'?'Returned':i.status==='Available'?'Approved':'Pending')+'">'+(i.kind==='Supply'?i.qty+' units'+(low(i)?' · Low':''):i.status)+'</span><button onclick="view(\''+i.code+'\')">View →</button>')}
+function filterRows(el){el.closest('section').querySelectorAll('.row').forEach(x=>x.style.display=x.textContent.toLowerCase().includes(el.value.toLowerCase())?'':'none')}
+function itemRow(i){return row(i.name,i.category+' · '+i.location,'<span hidden>'+esc(i.code)+'</span>'+photo(i.photo)+'<span class="tag '+(low(i)||i.status==='Damaged'?'Returned':i.status==='Available'?'Approved':'Pending')+'">'+(i.kind==='Supply'?i.qty+' units'+(low(i)?' · Low':''):i.status)+'</span><button onclick="view(\''+i.code+'\')">View →</button>')}
 function requestRow(r){
 const i=d.items.find(x=>x.code===r.code)
 let opts=[]
@@ -194,7 +194,7 @@ root.innerHTML=`<div class=portal><aside class=rail><div class=brand><img src=/l
 function monthly(){return d.logs.filter(l=>new Date(Date.parse(l.now)+28800000).toISOString().startsWith(month))}
 function lookup(){const v=prompt('Paste the 16-character text from the scanned QR label.');if(!v)return;const i=d.items.find(i=>i.code===v.trim().toLowerCase());i?view(i.code):warn('Unknown code.')}
 function csv(){
-const rows=[['Code','Name','Department','Location','Status','Units','Unit PHP'],...d.items.map(i=>[i.code,(i.sample?"[Sample] ":"")+i.name,i.department,i.location,i.status,i.qty,i.cost/100]),[],['Month',month],...monthly().map(x=>[x.now,x.who,x.by,x.msg])]
+const rows=[['Code','Name','Department','Location','Status','Units','Unit PHP'],...d.items.map(i=>[i.code,i.name,i.department,i.location,i.status,i.qty,i.cost/100]),[],['Month',month],...monthly().map(x=>[x.now,x.who,x.by,x.msg])]
 const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/^(?=\s*[=+@-])/,"'").replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));link.download='inventory-'+month+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
 api()
 </script></html>

@@ -42,6 +42,9 @@ main.entry{grid-template-columns:minmax(0,1fr)}.entry article{min-width:0;max-wi
 .rail .selected{background:#ffcb43;color:#10234e}
 .portal header{background:#102959;color:white;padding:13px 4%;border:0}
 .portal header button{background:transparent;color:white;font-size:14px}
+.portal header .profile-link{display:flex;align-items:center;gap:10px;padding:0;max-width:100%;overflow-wrap:anywhere}
+.rail nav .avatar{width:24px;height:24px;vertical-align:middle;font-size:10px;border:1px solid white;margin-left:-5px;margin-right:-5px}
+.portal header .profile-link .avatar{width:36px;height:36px;flex:none;object-fit:cover;border-radius:50%;border:2px solid #ffcb46;background:#fff;color:#102959;font-size:13px;font-weight:700;display:inline-grid;place-items:center}
 .portal header button[title]{font-size:23px}
 .portal main{max-width:1340px;margin:26px auto;padding:0 4%}
 .portal .hero{background:linear-gradient(115deg,#102b66,#1b51af);padding:30px;border-bottom:4px solid #ffc331}
@@ -171,6 +174,11 @@ function itemForm(i={}){
 const edit=!!i.code
 return form(edit?'edit':'add',(edit?hidden('code',i.code):choice('kind','Item type',['Equipment','Supply']))+['name','category','department','location','supplier','serial'].map(k=>input(k,k[0].toUpperCase()+k.slice(1),'text',i[k],['serial','supplier'].includes(k)?'':'required')).join('')+input('date','Purchase date','date',i.date||d.today)+input('cost','Unit cost (PHP)','number',(i.cost||0)/100,'min=0 step=.01 required')+(edit?'':input('qty','Opening units (supplies)','number',0,'min=0 required'))+input('min','Low threshold (supplies)','number',i.min||0,'min=0 required')+pic+(i.sample?'<label><input type=checkbox name=verified value=yes style="width:auto"> Verified against actual inventory</label>':''),'Save item')}
 const logRow=l=>row(l.msg,date(l.now)+' · '+l.by+' · '+l.who)
+function headerAvatar(me){
+ const words=(me.name||me.id).trim().split(/\s+/)
+ const initials=words.length>1?words[0][0]+words.at(-1)[0]:words[0].slice(0,2)
+ return me.photo?'<img class="avatar" src="'+esc(me.photo)+'" alt="">':'<span class="avatar" aria-hidden="true">'+esc(initials.toUpperCase())+'</span>'
+}
 function render(){
 const {me,items,requests,logs,users}=d,eq=items.filter(i=>i.kind==='Equipment'),sup=items.filter(i=>i.kind==='Supply'),pending=requests.filter(r=>['Pending','Return requested'].includes(r.status)),overdue=requests.filter(late)
 const menu=['Dashboard','Equipment','Supplies','Requests',...(admin?['Faculty','Reports']:[]),'Activity','Profile']
@@ -199,7 +207,7 @@ b+=card('History',logs.filter(l=>l.item===i.code).map(logRow).join('')||empty)}
 if(page==='Reports'&&admin){
 month=month||d.today.slice(0,7)
 b=card('Inventory at purchase cost',row('Active inventory',money(items.filter(i=>!['Archived','Disposed'].includes(i.status)).reduce((n,i)=>n+i.cost*i.qty,0)))+'<button onclick="print()">Print / Save PDF</button> <button onclick="csv()">Export CSV</button>'+items.map(itemRow).join(''))+card('Monthly activity','<input type=month value="'+month+'" onchange="month=this.value;render()">'+esc(month)+(monthly().map(logRow).join('')||empty))}
-root.innerHTML=`<div class=portal><aside class=rail><div class=brand><img src=/logo.png alt=USTP><div>USTP<small>Jasaan · Inventory</small></div></div><nav>${menu.map((p,j)=>`<button class="${page===p?'selected':''}" onclick="go('${p}')">${['▦','▣','▤','⇄','◉','▥','◷','◯'][j]} &nbsp; ${p}</button>`).join('')}</nav></aside><div class=workspace><header><button class=hamb onclick="document.querySelector('.rail').classList.toggle('open')">☰</button><strong class=grow>Asset Management</strong><button onclick="api()">↻ Refresh</button><button class=flex onclick="go('Profile')">${me.photo?'<img class=avatar src="'+me.photo+'">':''}${esc(me.name)}</button><button onclick="api('logout')">Sign out</button></header><main><section class="hero flex"><div class=grow><em>USTP JASAAN &nbsp; / &nbsp; ${me.role.toUpperCase()}</em><h1>${title}</h1><p>School Inventory & Asset Management</p></div><button class=primary onclick="lookup()">Find by QR code</button></section>${b}</main></div></div>`}
+root.innerHTML=`<div class=portal><aside class=rail><div class=brand><img src=/logo.png alt=USTP><div>USTP<small>Jasaan · Inventory</small></div></div><nav>${menu.map((p,j)=>`<button class="${page===p?'selected':''}" onclick="go('${p}')">${p==='Profile'?headerAvatar(me):['▦','▣','▤','⇄','◉','▥','◷'][j]} &nbsp; ${p}</button>`).join('')}</nav></aside><div class=workspace><header><button class=hamb onclick="document.querySelector('.rail').classList.toggle('open')">☰</button><strong class=grow>Asset Management</strong><button class="profile-link" onclick="go('Profile')" aria-label="Open profile"><span>${esc(me.name)}</span>${headerAvatar(me)}</button><button onclick="api('logout')">Sign out</button></header><main><section class="hero flex"><div class=grow><em>USTP JASAAN &nbsp; / &nbsp; ${me.role.toUpperCase()}</em><h1>${title}</h1><p>School Inventory & Asset Management</p></div><button class=primary onclick="lookup()">Find by QR code</button></section>${b}</main></div></div>`}
 function monthly(){return d.logs.filter(l=>new Date(Date.parse(l.now)+28800000).toISOString().startsWith(month))}
 function lookup(){const v=prompt('Paste the 16-character text from the scanned QR label.');if(!v)return;const i=d.items.find(i=>i.code===v.trim().toLowerCase());i?view(i.code):warn('Unknown code.')}
 function csv(){

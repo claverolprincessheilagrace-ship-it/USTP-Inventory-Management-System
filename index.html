@@ -76,7 +76,7 @@ main.entry{grid-template-columns:minmax(0,1fr)}.entry article{min-width:0;max-wi
 @media(max-width:1050px){.panels{grid-template-columns:100%}.stats{grid-template-columns:1fr 1fr}}
 @media(max-width:840px){.portal{display:block}.rail{display:none}.rail.open{display:block}.brand{display:none}.rail.open nav{padding:12px 0;grid-template-columns:1fr 1fr}.rail nav button{font-size:13px;padding:9px}.hamb{display:block}.portal header span:not(.avatar){display:none}.portal header{gap:6px}.portal header strong{font-size:16px}.portal .hero,.portal .card{padding:18px}.portal .hero label{width:100%}.stats{gap:10px}.stats button{padding:14px}.stats svg{display:none}.portal main{margin:16px auto}.portal .heading{gap:6px}}
 @media print{.portal,.workspace{display:block;background:white}.rail,.portal header{display:none!important}.portal main{margin:0;padding:0}}
-</style><div id="app"></div><div role=alert id=error></div>
+ .portal .profile-grid .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:16px}.profile-grid label{min-width:0}.profile-grid button{grid-column:1/-1;justify-self:start}</style><div id="app"></div><div role=alert id=error></div>
 <style>
 .portal .rail nav{grid-template-columns:1fr}.rail button{width:100%}.portal .card{margin-bottom:16px}.portal .fields{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.portal .fields input{min-width:0}.portal details{color:inherit}.portal summary{font-size:16px}.portal .row{flex-wrap:wrap}.portal img.thumb{width:62px;height:60px;object-fit:cover;border-radius:12px}.portal .brand img{width:52px}.portal .hero p{margin-bottom:0}.portal .row form{max-width:none}.portal .row button{padding:8px}.portal .stats button{text-align:left}.portal .stats strong{font-size:24px}#error{max-width:90vw}.portal .fields label{min-width:0}.portal .fields button{margin:0}.portal .rail{padding-top:6px}.portal .tag{display:inline-block}.portal .bar{background:#dbe8fc;border-radius:8px;margin:8px 0 18px}.bar div{background:#2459a6;height:10px;border-radius:8px}.qr{text-align:center;background:white;padding:10px;width:240px}.portal .card h2{margin-bottom:12px}
 @media print{.portal main>.printable{display:block!important}.printable button,.printable input{display:none}.portal .card{box-shadow:none}.row{break-inside:avoid}}
@@ -124,6 +124,13 @@ if(a==='add')page=f.kind==='Equipment'?'Equipment':'Supplies'
 render()
 if(!['state','login','logout','setup'].includes(a))warn('Saved successfully.')
 }catch(err){console.error(err);warn('Could not load inventory. Refresh to retry.')}}
+function employeeFields(u={}){
+ return input('department','Department / Unit','text',u.department,'maxlength=250')+
+ input('position','Position / Designation','text',u.position,'maxlength=250')+
+ input('office','Office / Room','text',u.office,'maxlength=250')+
+ input('email','Work email','email',u.email,'maxlength=250')+
+ input('phone','Contact number','tel',u.phone,'maxlength=25')
+}
 async function submitForm(e,a){
 e.preventDefault()
 const form=e.target,f=Object.fromEntries(new FormData(form)),file=f.photo
@@ -178,8 +185,10 @@ b='<div class=stats>'+stats.map(([k,n,p])=>`<button onclick="go('${p}')"><strong
 if(['Equipment','Supplies'].includes(page))b=(admin?card('Inventory',details('＋ Register equipment or supplies',itemForm())):'')+card('Catalog',search+((page==='Equipment'?eq:sup).map(itemRow).join('')||empty))
 if(page==='Requests')b=card('Borrowing, supplies and damage reports',search+(requests.map(requestRow).join('')||empty))
 if(page==='Activity')b=card('Notifications and history',search+(logs.map(logRow).join('')||empty))
-if(page==='Profile')b=card('Employee profile',row(me.name,me.id+' · '+me.role,photo(me.photo))+form('photo',pic,'Update photo'))+card('Change password',form('password',input('old','Current password','password')+password,'Change password'))
-if(page==='Faculty'&&admin)b=card('Create faculty account',form('faculty',nameField+employee+password,'Create account'))+card('Directory',search+users.map(u=>row(u.name,u.role+' · '+u.id)).join(''))
+if(page==='Profile')b=card('Employee profile',row(me.name,me.id+' · '+me.role,photo(me.photo))+form('photo',pic,'Update photo'))
+ +card('Work and contact details','<p>USTP Jasaan · Employee ID and role are fixed. Only your name is required.</p><div class="profile-grid">'+form('profile',input('name','Full name','text',me.name,'required maxlength=250')+employeeFields(me),'Save profile')+'</div>')
+ +card('Change password',form('password',input('old','Current password','password')+password,'Change password'))
+if(page==='Faculty'&&admin)b=card('Create faculty account',form('faculty',nameField+employee+employeeFields()+password,'Create account'))+card('Directory',search+users.map(u=>row(u.name,u.role+' · '+u.id)).join(''))
 if(page==='Item'){
 const i=items.find(x=>x.code===selected),code=hidden('code',i.code)
 title=esc(i.name)

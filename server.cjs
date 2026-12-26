@@ -41,11 +41,17 @@ const save=()=>db.prepare('INSERT OR REPLACE INTO store VALUES(1,?)').run(JSON.s
 const log=(msg,who=me.id,item='')=>logs.unshift({msg,who,item,by:me.id,now})
 if(a==='logout'){sessions.delete(key);return send({setup})}
 if(me?.reset&&!['password','login','state'].includes(a))return send({error:'Change your temporary password first.'})
+function profileFields(){
+ const email=field('email',true),phone=field('phone',true)
+ check(!email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'Enter a valid work email.')
+ check(!phone||(/^[+\d() .-]+$/.test(phone)&&phone.length<=25&&/^\d{7,15}$/.test(phone.replace(/\D/g,''))),'Enter a contact number with 7 to 15 digits.')
+ return {department:field('department',true),position:field('position',true),office:field('office',true),email,phone}
+}
 if(a==='faculty'){
 check(me?.role==='Admin')
 check(typeof id==='string'&&/^[\w-]{2,32}$/.test(id)&&!users.some(u=>u.id.toLowerCase()===id.toLowerCase()),'Use a unique employee ID.')
 check(typeof pw==='string'&&pw.length>=12&&pw.length<=128,'Use 12–128 password characters.')
-const salt=token();users.push({id,name:field('name'),role:setup?'Admin':'Faculty',salt,hash:hash(pw,salt)})
+const salt=token();users.push({id,...profileFields(),name:field('name'),role:setup?'Admin':'Faculty',salt,hash:hash(pw,salt)})
 if(!setup)log('Faculty account created',id)
 save()
 }
@@ -59,6 +65,10 @@ const num=k=>{let n=Number(f[k]);check(Number.isInteger(n)&&n>=0&&n<=1000000,'Ch
 const cost=()=>{check(/^\d{1,9}(\.\d{1,2})?$/.test(f.cost),'Check cost');return Math.round(f.cost*100)}
 const image=()=>{check(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f.photo)&&f.photo.length<400000,'Invalid photo');return f.photo}
 if(me.reset&&a!=='password')return send({me:{reset:true,role:me.role}})
+if(a==='profile'){
+ Object.assign(me,{name:field('name'),...profileFields()})
+ log('Employee profile updated')
+}
 if(a==='photo')me.photo=image()
 if(a==='password'){check(typeof pw==='string'&&pw!==f.old&&hash(f.old,me.salt)===me.hash&&pw.length>=12&&pw.length<=128,'Check current password and new password length.');me.reset=false;me.salt=token();me.hash=hash(pw,me.salt);for(let [k,v] of sessions)if(v===me.id&&k!==key)sessions.delete(k);log('Password changed')}
 if(['add','edit'].includes(a)){
@@ -99,6 +109,6 @@ if(next==='Reviewed'&&i.status==='Available'&&i.kind==='Equipment')i.status='Dam
 r.status=next;r.remark=field('remark',true);log(i.name+' · '+next+' × '+r.qty+' '+r.remark,r.who,i.code)}
 if(a!=='state'&&a!=='login')save()
 const safe=({name,id,role})=>({name,id,role})
-send({me:{...safe(me),photo:me.photo},users:admin?users.map(safe):[],items:admin?items:items.map(({cost,supplier,serial,...rest})=>rest),requests:requests.filter(x=>admin||x.who===me.id),logs:logs.filter(x=>admin||x.who===me.id),today})
+send({me:{...safe(me),photo:me.photo,department:me.department,position:me.position,office:me.office,email:me.email,phone:me.phone},users:admin?users.map(safe):[],items:admin?items:items.map(({cost,supplier,serial,...rest})=>rest),requests:requests.filter(x=>admin||x.who===me.id),logs:logs.filter(x=>admin||x.who===me.id),today})
 }catch(e){send({error:e.message})}
 }).listen(3389,process.env.BIND_ADDRESS||'127.0.0.1',()=>console.log('Open http://127.0.0.1:3389'))
